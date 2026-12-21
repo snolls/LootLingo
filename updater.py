@@ -1,4 +1,4 @@
-"""GitHub Releases auto-updater for TraductDF2."""
+"""GitHub Releases auto-updater for LootLingo."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from typing import Callable, Optional, Tuple
 
 import requests
 
-APP_NAME = "TraductDF2"
-APP_VERSION = "1.0.0"
-GITHUB_REPO = "snolls/TraductDF2"
+APP_NAME = "LootLingo"
+APP_VERSION = "1.1.0"
+GITHUB_REPO = "snolls/LootLingo"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
 

@@ -1,4 +1,4 @@
-"""Editable Dungeon Defenders 2 glossary with longest-first whole-word protection."""
+"""Editable gaming glossary with longest-first whole-word term protection."""
 
 from __future__ import annotations
 

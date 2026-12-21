@@ -1,4 +1,4 @@
-"""Configuration management for TraductDF2."""
+"""Configuration management for LootLingo."""
 
 from __future__ import annotations
 

@@ -1,24 +1,50 @@
 <p align="center">
-  <img src="assets/logo.png" alt="TraductDF2 Logo" width="128" />
+  <img src="assets/logo.png" alt="LootLingo Logo" width="140" />
 </p>
 
-# TraductDF2
+<h1 align="center">LootLingo</h1>
 
-Traductor de escritorio ligero en tiempo real (**inglés -> español**) mediante **Windows OCR nativo** para **Dungeon Defenders 2** (modo Ventana o Pantalla completa sin bordes).
+<p align="center">
+  <strong>Traductor OCR en tiempo real (Inglés -> Español) para cualquier juego de Windows en modo Ventana o Pantalla completa sin bordes.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/snolls/LootLingo/releases/latest">
+    <img src="https://img.shields.io/github/v/release/snolls/LootLingo?style=for-the-badge&color=0284C7" alt="Última versión" />
+  </a>
+  <img src="https://img.shields.io/badge/Windows-11-0F172A?style=for-the-badge&logo=windows11&logoColor=38BDF8" alt="Windows 11" />
+  <img src="https://img.shields.io/badge/OCR-Windows%20Nativo-10B981?style=for-the-badge" alt="Windows OCR" />
+</p>
+
+---
+
+## Vista previa
+
+<p align="center">
+  <img src="assets/preview_overlay.png" alt="LootLingo traduciendo tooltips e interfaz de juego en tiempo real" width="100%" />
+</p>
+
+---
 
 ## Descarga e instalación (Windows 11)
 
-1. Ve a [Releases](https://github.com/snolls/TraductDF2/releases/latest).
-2. Descarga **`TraductDF2-Setup.exe`** y ejecútalo (instala acceso directo en el Escritorio y Menú Inicio, sin permisos de administrador).
-3. La aplicación busca actualizaciones automáticamente en GitHub al iniciar y permite instalarlas con un clic conservando tu `config.json` y `glossary.json`.
+1. Ve a **[Releases](https://github.com/snolls/LootLingo/releases/latest)**.
+2. Descarga **`LootLingo-Setup.exe`** y ejecútalo (instala acceso directo en el Escritorio y Menú Inicio en `%LOCALAPPDATA%\Programs\LootLingo`, sin pedir permisos de administrador).
+3. **Actualizaciones automáticas:** LootLingo comprueba nuevas versiones en GitHub al iniciar (y desde **Ajustes -> Buscar actualizaciones**) e instala la actualización conservando tu `config.json` y `glossary.json`.
 
-## Características
+---
 
-- **Superposición en pantalla (*In-Place Overlay*):** pinta las traducciones directamente encima del texto original en inglés, *click-through* total y con layout anti-solapamiento para tablas, cuadros y pestañas.
-- **Ventana flotante moderna:** tema oscuro, `always on top`, opacidad configurable, arrastrable, redimensionable y modo *click-through*.
-- **Glosario editable de DD2 (`glossary.json`):** términos exactos (`Defense Power` -> `Poder de Defensa`, `Shards` -> `Fragmentos`, etc.) protegidos antes de traducir, editables en caliente con limpieza automática de caché.
-- **Windows OCR nativo + caché:** captura rápida con `mss` y traducción con cadena de respaldo (`Google GTX` -> `deep-translator` -> `MyMemory`).
-- **Actualizador integrado:** comprueba `snolls/TraductDF2` en GitHub Releases y actualiza la instalación automáticamente.
+## Características principales
+
+- **Compatible con cualquier juego de Windows:** funciona en cualquier RPG, ARPG, MMO, roguelike o estrategia que corra en modo **Ventana** o **Pantalla completa sin bordes**.
+- **Superposición directa en pantalla (*In-Place Overlay*):** dibuja las traducciones justo encima del texto original en inglés, 100% *click-through* y con detección de tablas, columnas y pestañas para evitar solapamientos.
+- **Traducción bajo el cursor (`F8`):** traduce tooltips flotantes de objetos, habilidades o estadísticas en cualquier punto del monitor (con recorte automático en bordes y multimonitor).
+- **Modo en vivo inteligente (`F10`):** escanea una zona fija guardada solo cuando detecta cambios visuales reales y se pausa automáticamente al girar la cámara 3D.
+- **Glosario gamer editable (`glossary.json`):** protege términos clave (por ejemplo `Defense Power` -> `Poder de Defensa`, `Shards` -> `Fragmentos`, etc.) antes de traducir y permite añadir/editar términos en caliente para adaptarlo a tu juego favorito.
+- **Windows OCR nativo + caché en memoria:** lectura ultra rápida sin instalar Tesseract y sin necesidad de API keys.
+- **Captura directa con traducciones (`F11`):** guarda un PNG con el juego y las etiquetas traducidas visibles y lo copia al portapapeles (`Ctrl + V`).
+
+---
 
 ## Atajos globales
 
@@ -28,9 +54,11 @@ Traductor de escritorio ligero en tiempo real (**inglés -> español**) mediante
 | `F9` | Traducir zona fija bajo demanda |
 | `F8` | Traducir recuadro bajo el cursor (tooltips flotantes) |
 | `F10` | Activar / pausar modo en vivo en zona fija |
-| `F11` | Capturar pantalla con traducciones visibles (copia al portapapeles y guarda PNG) |
+| `F11` | Capturar pantalla con traducciones visibles (portapapeles + `capturas/`) |
 | `Alt + T` | Ocultar / mostrar ventana de control (las traducciones en pantalla siguen activas) |
 | `Alt + K` | Activar / desactivar modo *click-through* en la ventana de control |
+
+---
 
 ## Compilar desde código fuente
 
@@ -38,3 +66,5 @@ Traductor de escritorio ligero en tiempo real (**inglés -> español**) mediante
 pip install -r requirements.txt
 .\build_exe.ps1
 ```
+
+Genera `dist\LootLingo.exe` y el instalador `dist\LootLingo-Setup.exe` (requiere Inno Setup 6).

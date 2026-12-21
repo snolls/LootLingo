@@ -1,4 +1,4 @@
-"""Entry point and controller for TraductDF2 real-time OCR overlay."""
+"""Entry point and controller for LootLingo real-time OCR gaming overlay."""
 
 from __future__ import annotations
 
@@ -87,7 +87,7 @@ class AppController:
         self._register_hotkeys()
 
         self.overlay.show()
-        self.overlay.show_toast(f"TraductDF2 v{APP_VERSION} listo ({self.ocr.backend_name})", 2200)
+        self.overlay.show_toast(f"LootLingo v{APP_VERSION} listo ({self.ocr.backend_name})", 2200)
         QTimer.singleShot(2500, lambda: self.check_updates_async(manual=False))
 
     def _connect_signals(self) -> None:

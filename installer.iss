@@ -1,8 +1,8 @@
-#define MyAppName "TraductDF2"
-#define MyAppVersion "1.0.0"
+#define MyAppName "LootLingo"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "snolls"
-#define MyAppURL "https://github.com/snolls/TraductDF2"
-#define MyAppExeName "TraductDF2.exe"
+#define MyAppURL "https://github.com/snolls/LootLingo"
+#define MyAppExeName "LootLingo.exe"
 
 [Setup]
 AppId={{8E9A7B2C-4F51-4C8B-9D1A-3E7F2A6B5C90}
@@ -18,7 +18,7 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=dist
-OutputBaseFilename=TraductDF2-Setup
+OutputBaseFilename=LootLingo-Setup
 SetupIconFile=assets\icon.ico
 UninstallDisplayIcon={app}\icon.ico
 Compression=lzma2/ultra64
@@ -36,7 +36,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "dist\TraductDF2.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\LootLingo.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "assets\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

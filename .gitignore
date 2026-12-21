@@ -5,6 +5,7 @@ dist/
 *.spec
 capturas/
 config.json
+graphify-out/
 .venv/
 venv/
 .vscode/

@@ -1,4 +1,4 @@
-# Build standalone TraductDF2.exe + Windows installer TraductDF2-Setup.exe
+﻿# Build standalone LootLingo.exe + Windows installer LootLingo-Setup.exe
 $ErrorActionPreference = "Stop"
 
 $python = "C:\Users\alexp\AppData\Local\Python\pythoncore-3.15-64\python.exe"
@@ -10,7 +10,7 @@ if (-not (Test-Path $python)) {
     --noconfirm `
     --onefile `
     --windowed `
-    --name "TraductDF2" `
+    --name "LootLingo" `
     --icon "assets\icon.ico" `
     --add-data "assets\icon.ico;assets" `
     --collect-all winrt `
@@ -23,7 +23,7 @@ if (-not (Test-Path $python)) {
     main.py
 
 # Clean temporary PyInstaller build artifacts
-Remove-Item -Recurse -Force -ErrorAction SilentlyContinue build, __pycache__, TraductDF2.spec
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue build, __pycache__, LootLingo.spec
 
 # Build Windows Installer with Inno Setup 6
 $isccPaths = @(
@@ -33,7 +33,7 @@ $isccPaths = @(
 $iscc = $isccPaths | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($iscc) {
     & $iscc installer.iss
-    Write-Host "Instalador generado: dist\TraductDF2-Setup.exe"
+    Write-Host "Instalador generado: dist\LootLingo-Setup.exe"
 } else {
-    Write-Warning "ISCC.exe no encontrado; solo se generó dist\TraductDF2.exe"
+    Write-Warning "ISCC.exe no encontrado; solo se generó dist\LootLingo.exe"
 }

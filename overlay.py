@@ -208,7 +208,7 @@ class GlossaryDialog(QDialog):
     def __init__(self, glossary: GlossaryManager, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.glossary = glossary
-        self.setWindowTitle("Glosario - Dungeon Defenders 2")
+        self.setWindowTitle("Glosario - LootLingo")
         self.setMinimumSize(540, 440)
         self.setStyleSheet(DIALOG_STYLESHEET)
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
@@ -288,7 +288,7 @@ class GlossaryDialog(QDialog):
         reply = QMessageBox.question(
             self,
             "Restaurar glosario base",
-            "¿Reemplazar la tabla actual con los términos base de Dungeon Defenders 2?",
+            "¿Reemplazar la tabla actual con los términos base de LootLingo?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         if reply == QMessageBox.StandardButton.Yes:
@@ -318,7 +318,7 @@ class SettingsDialog(QDialog):
     def __init__(self, config: ConfigManager, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.config = config
-        self.setWindowTitle(f"Ajustes - TraductDF2 v{APP_VERSION}")
+        self.setWindowTitle(f"Ajustes - LootLingo v{APP_VERSION}")
         self.setMinimumWidth(400)
         self.setStyleSheet(DIALOG_STYLESHEET)
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
@@ -416,7 +416,7 @@ class UpdateDialog(QDialog):
     def __init__(self, info: UpdateInfo, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.info = info
-        self.setWindowTitle(f"Actualización disponible - TraductDF2 {info.tag}")
+        self.setWindowTitle(f"Actualización disponible - LootLingo {info.tag}")
         self.setMinimumSize(440, 280)
         self.setStyleSheet(DIALOG_STYLESHEET)
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
@@ -500,7 +500,7 @@ class TranslatorOverlay(QWidget):
         self._click_through = False
         self._live_mode = False
 
-        self.setWindowTitle("TraductDF2")
+        self.setWindowTitle("LootLingo")
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
             | Qt.WindowType.WindowStaysOnTopHint
@@ -552,7 +552,7 @@ class TranslatorOverlay(QWidget):
         top_layout.addWidget(self.region_btn)
 
         self.glossary_btn = QPushButton("Glosario")
-        self.glossary_btn.setToolTip("Editar glosario de DD2")
+        self.glossary_btn.setToolTip("Editar glosario de términos de juego")
         self.glossary_btn.clicked.connect(self.request_open_glossary.emit)
         top_layout.addWidget(self.glossary_btn)
 
