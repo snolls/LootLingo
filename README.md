@@ -21,7 +21,7 @@
 ## Capturas reales de la aplicación
 
 <p align="center">
-  <img src="assets/screenshot_overlay.png" alt="Ventana flotante de LootLingo" width="54%" />
+  <img src="assets/lootlingo_overlay.png" alt="Ventana flotante de LootLingo" width="54%" />
   &nbsp;
   <img src="assets/screenshot_settings.png" alt="Panel de ajustes de LootLingo" width="42%" />
 </p>
