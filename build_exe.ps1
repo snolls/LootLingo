@@ -1,4 +1,4 @@
-# Build standalone LootLingo.exe + Windows installer LootLingo-Setup.exe
+﻿# Build LootLingo (--onedir, zero _MEI DLL issues & instant startup) + Windows installer LootLingo-Setup.exe
 $ErrorActionPreference = "Stop"
 
 $python = "C:\Users\alexp\AppData\Local\Python\pythoncore-3.15-64\python.exe"
@@ -6,9 +6,11 @@ if (-not (Test-Path $python)) {
     $python = "python"
 }
 
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue dist\LootLingo, dist\LootLingo.exe
+
 & $python -m PyInstaller `
     --noconfirm `
-    --onefile `
+    --onedir `
     --windowed `
     --name "LootLingo" `
     --icon "assets\icon.ico" `
@@ -35,5 +37,5 @@ if ($iscc) {
     & $iscc installer.iss
     Write-Host "Instalador generado: dist\LootLingo-Setup.exe"
 } else {
-    Write-Warning "ISCC.exe no encontrado; solo se generó dist\LootLingo.exe"
+    Write-Warning "ISCC.exe no encontrado; solo se generó dist\LootLingo\LootLingo.exe"
 }

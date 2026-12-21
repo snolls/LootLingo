@@ -1,5 +1,5 @@
 #define MyAppName "LootLingo"
-#define MyAppVersion "1.2.2"
+#define MyAppVersion "1.2.3"
 #define MyAppPublisher "snolls"
 #define MyAppURL "https://github.com/snolls/LootLingo"
 #define MyAppExeName "LootLingo.exe"
@@ -36,7 +36,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "dist\LootLingo.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\LootLingo\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "assets\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

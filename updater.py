@@ -14,7 +14,7 @@ from typing import Callable, Optional, Tuple
 import requests
 
 APP_NAME = "LootLingo"
-APP_VERSION = "1.2.2"
+APP_VERSION = "1.2.3"
 GITHUB_REPO = "snolls/LootLingo"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
