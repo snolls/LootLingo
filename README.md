@@ -18,10 +18,18 @@
 
 ---
 
-## Vista previa
+## Capturas reales de la aplicación
 
 <p align="center">
-  <img src="assets/preview_overlay.png" alt="LootLingo traduciendo tooltips e interfaz de juego en tiempo real" width="100%" />
+  <img src="assets/screenshot_overlay.png" alt="Ventana flotante de LootLingo" width="54%" />
+  &nbsp;
+  <img src="assets/screenshot_settings.png" alt="Panel de ajustes de LootLingo" width="42%" />
+</p>
+
+### Ejemplo de traducción en pantalla sobre juego
+
+<p align="center">
+  <img src="assets/preview_overlay.png" alt="Ejemplo de LootLingo traduciendo tooltips e interfaz en tiempo real" width="100%" />
 </p>
 
 ---
