@@ -14,7 +14,7 @@ from typing import Callable, Optional, Tuple
 import requests
 
 APP_NAME = "LootLingo"
-APP_VERSION = "1.2.1"
+APP_VERSION = "1.2.2"
 GITHUB_REPO = "snolls/LootLingo"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
@@ -119,9 +119,22 @@ def download_update(
     return dest_file
 
 
+def _clean_env_for_child() -> dict[str, str]:
+    """Strip PyInstaller _MEI/_PYI env vars so the updated exe never loads a deleted _MEI DLL."""
+    env = os.environ.copy()
+    for key in list(env.keys()):
+        if key.startswith(("_MEI", "_PYI", "PYINSTALLER")) or key in ("TCL_LIBRARY", "TK_LIBRARY"):
+            env.pop(key, None)
+    if "PATH" in env:
+        parts = [p for p in env["PATH"].split(os.pathsep) if "_MEI" not in p]
+        env["PATH"] = os.pathsep.join(parts)
+    return env
+
+
 def launch_installer_and_exit(installer_path: Path) -> None:
     """Launch downloaded installer (or swap portable exe) detached from current process."""
     creationflags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    clean_env = _clean_env_for_child()
 
     if installer_path.name.lower().endswith("setup.exe"):
         subprocess.Popen(
@@ -132,6 +145,7 @@ def launch_installer_and_exit(installer_path: Path) -> None:
                 "/RESTARTAPPLICATIONS",
             ],
             creationflags=creationflags,
+            env=clean_env,
             close_fds=True,
         )
         return
@@ -151,6 +165,7 @@ def launch_installer_and_exit(installer_path: Path) -> None:
         subprocess.Popen(
             ["cmd.exe", "/c", str(bat_path)],
             creationflags=creationflags,
+            env=clean_env,
             close_fds=True,
         )
     else:
