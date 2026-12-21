@@ -1,17 +1,13 @@
-"""English -> Spanish translator with glossary protection, fallback chain, and caching."""
+"""English -> Spanish translator with fallback chain and in-memory per-line caching."""
 
 from __future__ import annotations
 
-import re
 import threading
 from typing import Dict, List
 
 import requests
 from deep_translator import GoogleTranslator, MyMemoryTranslator
 
-from glossary import GlossaryManager
-
-_ONLY_PLACEHOLDERS_RE = re.compile(r"^(?:__TERM_\d+__|[\s\d\W])+$", re.UNICODE)
 _GTX_URL = "https://translate.googleapis.com/translate_a/single"
 
 
@@ -24,8 +20,7 @@ def _normalize_text(text: str) -> str:
 class TranslationService:
     """Translates English text to Spanish using Google GTX + deep-translator fallbacks."""
 
-    def __init__(self, glossary: GlossaryManager) -> None:
-        self.glossary = glossary
+    def __init__(self) -> None:
         self._cache: Dict[str, str] = {}
         self._lock = threading.Lock()
         self._session = requests.Session()
@@ -89,7 +84,6 @@ class TranslationService:
 
         # 3. deep-translator MyMemoryTranslator (free fallback if Google rate-limits)
         try:
-            # MyMemory has a 500-char query limit
             chunk = text[:490]
             res = self._mymemory_dt.translate(chunk)
             if res:
@@ -109,15 +103,7 @@ class TranslationService:
             if cached is not None:
                 return cached
 
-        protected, mapping = self.glossary.protect_terms(normalized)
-
-        # Skip API call if only glossary placeholders / numbers / symbols remain
-        if _ONLY_PLACEHOLDERS_RE.match(protected):
-            result = self.glossary.restore_terms(protected, mapping)
-        else:
-            translated_raw = self._translate_with_fallbacks(protected)
-            result = self.glossary.restore_terms(translated_raw, mapping)
-
+        result = self._translate_with_fallbacks(normalized)
         with self._lock:
             self._cache[normalized] = result
         return result
@@ -129,8 +115,6 @@ class TranslationService:
 
         results: List[str] = [""] * len(lines)
         pending_indices: List[int] = []
-        pending_protected: List[str] = []
-        pending_mappings: List[Dict[str, str]] = []
         pending_originals: List[str] = []
 
         for idx, raw in enumerate(lines):
@@ -145,50 +129,39 @@ class TranslationService:
                 results[idx] = cached
                 continue
 
-            protected, mapping = self.glossary.protect_terms(norm)
-            if _ONLY_PLACEHOLDERS_RE.match(protected):
-                restored = self.glossary.restore_terms(protected, mapping)
-                results[idx] = restored
-                with self._lock:
-                    self._cache[norm] = restored
-            else:
-                pending_indices.append(idx)
-                pending_protected.append(protected)
-                pending_mappings.append(mapping)
-                pending_originals.append(norm)
+            pending_indices.append(idx)
+            pending_originals.append(norm)
 
         if not pending_indices:
             return results
 
-        if len(pending_protected) == 1:
-            translated_raw = self._translate_with_fallbacks(pending_protected[0])
-            restored = self.glossary.restore_terms(translated_raw, pending_mappings[0])
-            results[pending_indices[0]] = restored
+        if len(pending_originals) == 1:
+            translated = self._translate_with_fallbacks(pending_originals[0])
+            results[pending_indices[0]] = translated
             with self._lock:
-                self._cache[pending_originals[0]] = restored
+                self._cache[pending_originals[0]] = translated
             return results
 
         # Batch translate uncached lines separated by blank lines so UI labels don't merge context
-        joined = "\n\n".join(pending_protected)
+        joined = "\n\n".join(pending_originals)
         batch_raw = self._translate_with_fallbacks(joined)
         split_lines = [ln.strip() for ln in batch_raw.splitlines() if ln.strip()]
 
         if len(split_lines) == len(pending_indices):
             for i, idx in enumerate(pending_indices):
-                restored = self.glossary.restore_terms(split_lines[i], pending_mappings[i])
-                results[idx] = restored
+                tr = split_lines[i]
+                results[idx] = tr
                 with self._lock:
-                    self._cache[pending_originals[i]] = restored
+                    self._cache[pending_originals[i]] = tr
         else:
             # Cap individual fallback calls to avoid rate-limit bursts
             for i, idx in enumerate(pending_indices):
                 if i >= 8:
                     results[idx] = pending_originals[i]
                     continue
-                tr = self._translate_with_fallbacks(pending_protected[i])
-                restored = self.glossary.restore_terms(tr, pending_mappings[i])
-                results[idx] = restored
+                tr = self._translate_with_fallbacks(pending_originals[i])
+                results[idx] = tr
                 with self._lock:
-                    self._cache[pending_originals[i]] = restored
+                    self._cache[pending_originals[i]] = tr
 
         return results

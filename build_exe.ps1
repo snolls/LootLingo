@@ -1,4 +1,4 @@
-﻿# Build standalone LootLingo.exe + Windows installer LootLingo-Setup.exe
+# Build standalone LootLingo.exe + Windows installer LootLingo-Setup.exe
 $ErrorActionPreference = "Stop"
 
 $python = "C:\Users\alexp\AppData\Local\Python\pythoncore-3.15-64\python.exe"

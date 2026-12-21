@@ -30,7 +30,7 @@
 
 1. Ve a **[Releases](https://github.com/snolls/LootLingo/releases/latest)**.
 2. Descarga **`LootLingo-Setup.exe`** y ejecútalo (instala acceso directo en el Escritorio y Menú Inicio en `%LOCALAPPDATA%\Programs\LootLingo`, sin pedir permisos de administrador).
-3. **Actualizaciones automáticas:** LootLingo comprueba nuevas versiones en GitHub al iniciar (y desde **Ajustes -> Buscar actualizaciones**) e instala la actualización conservando tu `config.json` y `glossary.json`.
+3. **Actualizaciones automáticas:** LootLingo comprueba nuevas versiones en GitHub al iniciar (y desde **Ajustes -> Buscar actualizaciones**) e instala la actualización conservando tu `config.json`.
 
 ---
 
@@ -40,7 +40,6 @@
 - **Superposición directa en pantalla (*In-Place Overlay*):** dibuja las traducciones justo encima del texto original en inglés, 100% *click-through* y con detección de tablas, columnas y pestañas para evitar solapamientos.
 - **Traducción bajo el cursor (`F8`):** traduce tooltips flotantes de objetos, habilidades o estadísticas en cualquier punto del monitor (con recorte automático en bordes y multimonitor).
 - **Modo en vivo inteligente (`F10`):** escanea una zona fija guardada solo cuando detecta cambios visuales reales y se pausa automáticamente al girar la cámara 3D.
-- **Glosario gamer editable (`glossary.json`):** protege términos clave (por ejemplo `Defense Power` -> `Poder de Defensa`, `Shards` -> `Fragmentos`, etc.) antes de traducir y permite añadir/editar términos en caliente para adaptarlo a tu juego favorito.
 - **Windows OCR nativo + caché en memoria:** lectura ultra rápida sin instalar Tesseract y sin necesidad de API keys.
 - **Captura directa con traducciones (`F11`):** guarda un PNG con el juego y las etiquetas traducidas visibles y lo copia al portapapeles (`Ctrl + V`).
 

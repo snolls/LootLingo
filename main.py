@@ -17,9 +17,8 @@ from PyQt6.QtGui import QIcon, QImage
 from PyQt6.QtWidgets import QApplication
 
 from config import ConfigManager, get_app_dir, get_resource_path
-from glossary import GlossaryManager
 from ocr import ScreenOCR, capture_region, compute_change_ratio, compute_cursor_region
-from overlay import GlossaryDialog, SettingsDialog, TranslatorOverlay, UpdateDialog
+from overlay import SettingsDialog, TranslatorOverlay, UpdateDialog
 from region_selector import (
     CaptureFlashOverlay,
     InPlaceTranslationOverlay,
@@ -55,9 +54,8 @@ class AppController:
     def __init__(self, app: QApplication) -> None:
         self.app = app
         self.config = ConfigManager()
-        self.glossary = GlossaryManager()
         self.ocr = ScreenOCR(lang_tag="en-US")
-        self.translator = TranslationService(self.glossary)
+        self.translator = TranslationService()
 
         self.signals = ControllerSignals()
         self.overlay = TranslatorOverlay(self.config)
@@ -103,7 +101,6 @@ class AppController:
 
         self.overlay.request_select_region.connect(self.start_region_selection)
         self.overlay.request_toggle_live.connect(self.toggle_live_mode)
-        self.overlay.request_open_glossary.connect(self.open_glossary_dialog)
         self.overlay.request_open_settings.connect(self.open_settings_dialog)
         self.overlay.request_toggle_click_through.connect(self.toggle_click_through)
         self.overlay.request_toggle_in_place.connect(self._on_toggle_in_place)
@@ -366,19 +363,6 @@ class AppController:
         finally:
             with self._busy_lock:
                 self._is_busy = False
-
-    def open_glossary_dialog(self) -> None:
-        dlg = GlossaryDialog(self.glossary, parent=self.overlay)
-        dlg.glossary_saved.connect(self._on_glossary_saved)
-        dlg.exec()
-        if self.in_place.isVisible():
-            self.in_place.raise_()
-
-    def _on_glossary_saved(self) -> None:
-        self.glossary.reload()
-        self.translator.clear_cache()
-        self._last_live_text = ""
-        self.overlay.show_toast("Glosario guardado y caché limpiada", 2200)
 
     def open_settings_dialog(self) -> None:
         dlg = SettingsDialog(self.config, parent=self.overlay)

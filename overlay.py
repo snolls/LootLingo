@@ -1,12 +1,12 @@
-"""Floating dark-theme overlay, glossary editor, and settings dialog."""
+"""Floating dark-theme overlay, settings dialog, and update dialog."""
 
 from __future__ import annotations
 
 import ctypes
-from typing import Dict, Optional
+from typing import Optional
 
 from PyQt6.QtCore import QPoint, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QIcon
+from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -14,24 +14,18 @@ from PyQt6.QtWidgets import (
     QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
-    QLineEdit,
-    QMessageBox,
     QProgressBar,
     QPushButton,
     QSizeGrip,
     QSlider,
     QSpinBox,
-    QTableWidget,
-    QTableWidgetItem,
     QTextEdit,
     QVBoxLayout,
     QWidget,
 )
 
-from config import ConfigManager, get_resource_path
-from glossary import DEFAULT_GLOSSARY, GlossaryManager
+from config import ConfigManager
 from region_selector import exclude_from_capture
 from updater import APP_VERSION, UpdateInfo
 
@@ -198,115 +192,6 @@ QPushButton#DangerBtn:hover {
     background-color: #991B1B;
 }
 """
-
-
-class GlossaryDialog(QDialog):
-    """Table editor for glossary.json (English | Spanish) with live reload."""
-
-    glossary_saved = pyqtSignal()
-
-    def __init__(self, glossary: GlossaryManager, parent: Optional[QWidget] = None) -> None:
-        super().__init__(parent)
-        self.glossary = glossary
-        self.setWindowTitle("Glosario - LootLingo")
-        self.setMinimumSize(540, 440)
-        self.setStyleSheet(DIALOG_STYLESHEET)
-        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
-
-        layout = QVBoxLayout(self)
-        layout.setSpacing(10)
-
-        self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText("Filtrar términos...")
-        self.search_input.textChanged.connect(self._filter_rows)
-        layout.addWidget(self.search_input)
-
-        self.table = QTableWidget(0, 2)
-        self.table.setHorizontalHeaderLabels(["Inglés", "Español"])
-        header = self.table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        self.table.verticalHeader().setVisible(False)
-        layout.addWidget(self.table)
-
-        btn_row = QHBoxLayout()
-        add_btn = QPushButton("+ Añadir")
-        add_btn.clicked.connect(self._add_row)
-        del_btn = QPushButton("Eliminar")
-        del_btn.setObjectName("DangerBtn")
-        del_btn.clicked.connect(self._delete_selected)
-        reset_btn = QPushButton("Restaurar base")
-        reset_btn.clicked.connect(self._restore_defaults)
-
-        save_btn = QPushButton("Guardar")
-        save_btn.setObjectName("PrimaryBtn")
-        save_btn.clicked.connect(self._save)
-
-        btn_row.addWidget(add_btn)
-        btn_row.addWidget(del_btn)
-        btn_row.addWidget(reset_btn)
-        btn_row.addStretch(1)
-        btn_row.addWidget(save_btn)
-        layout.addLayout(btn_row)
-
-        self._populate_table(self.glossary.get_entries())
-
-    def _populate_table(self, entries: Dict[str, str]) -> None:
-        self.table.setRowCount(0)
-        for eng, esp in sorted(entries.items(), key=lambda kv: kv[0].lower()):
-            row = self.table.rowCount()
-            self.table.insertRow(row)
-            self.table.setItem(row, 0, QTableWidgetItem(eng))
-            self.table.setItem(row, 1, QTableWidgetItem(esp))
-
-    def _filter_rows(self, text: str) -> None:
-        needle = text.strip().lower()
-        for row in range(self.table.rowCount()):
-            en_item = self.table.item(row, 0)
-            es_item = self.table.item(row, 1)
-            en_text = en_item.text().lower() if en_item else ""
-            es_text = es_item.text().lower() if es_item else ""
-            visible = not needle or needle in en_text or needle in es_text
-            self.table.setRowHidden(row, not visible)
-
-    def _add_row(self) -> None:
-        self.search_input.clear()
-        row = self.table.rowCount()
-        self.table.insertRow(row)
-        self.table.setItem(row, 0, QTableWidgetItem(""))
-        self.table.setItem(row, 1, QTableWidgetItem(""))
-        self.table.setCurrentCell(row, 0)
-        self.table.editItem(self.table.item(row, 0))
-
-    def _delete_selected(self) -> None:
-        rows = sorted({idx.row() for idx in self.table.selectedIndexes()}, reverse=True)
-        for row in rows:
-            self.table.removeRow(row)
-
-    def _restore_defaults(self) -> None:
-        reply = QMessageBox.question(
-            self,
-            "Restaurar glosario base",
-            "¿Reemplazar la tabla actual con los términos base de LootLingo?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-        )
-        if reply == QMessageBox.StandardButton.Yes:
-            self._populate_table(DEFAULT_GLOSSARY)
-
-    def _save(self) -> None:
-        entries: Dict[str, str] = {}
-        for row in range(self.table.rowCount()):
-            en_item = self.table.item(row, 0)
-            es_item = self.table.item(row, 1)
-            eng = en_item.text().strip() if en_item else ""
-            esp = es_item.text().strip() if es_item else ""
-            if eng and esp:
-                entries[eng] = esp
-
-        self.glossary.save(entries)
-        self.glossary_saved.emit()
-        self.accept()
 
 
 class SettingsDialog(QDialog):
@@ -485,7 +370,6 @@ class TranslatorOverlay(QWidget):
 
     request_select_region = pyqtSignal()
     request_toggle_live = pyqtSignal()
-    request_open_glossary = pyqtSignal()
     request_open_settings = pyqtSignal()
     request_toggle_click_through = pyqtSignal()
     request_toggle_in_place = pyqtSignal(bool)
@@ -550,11 +434,6 @@ class TranslatorOverlay(QWidget):
         self.region_btn.setToolTip("Seleccionar zona fija (Alt+Q)")
         self.region_btn.clicked.connect(self.request_select_region.emit)
         top_layout.addWidget(self.region_btn)
-
-        self.glossary_btn = QPushButton("Glosario")
-        self.glossary_btn.setToolTip("Editar glosario de términos de juego")
-        self.glossary_btn.clicked.connect(self.request_open_glossary.emit)
-        top_layout.addWidget(self.glossary_btn)
 
         self.settings_btn = QPushButton("Ajustes")
         self.settings_btn.setToolTip("Configurar intervalo, opacidad, fuente y cursor")

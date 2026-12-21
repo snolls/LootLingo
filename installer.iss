@@ -1,5 +1,5 @@
 #define MyAppName "LootLingo"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.1.1"
 #define MyAppPublisher "snolls"
 #define MyAppURL "https://github.com/snolls/LootLingo"
 #define MyAppExeName "LootLingo.exe"
