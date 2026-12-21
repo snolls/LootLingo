@@ -14,7 +14,7 @@ from typing import Callable, Optional, Tuple
 import requests
 
 APP_NAME = "LootLingo"
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.2.0"
 GITHUB_REPO = "snolls/LootLingo"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
@@ -46,6 +46,7 @@ def check_for_updates(timeout: int = 8) -> Optional[UpdateInfo]:
     headers = {
         "Accept": "application/vnd.github+json",
         "User-Agent": f"{APP_NAME}/{APP_VERSION}",
+        "Cache-Control": "no-cache",
     }
     resp = requests.get(RELEASES_API_URL, headers=headers, timeout=timeout)
     if resp.status_code == 404:

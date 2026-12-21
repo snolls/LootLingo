@@ -72,6 +72,7 @@ class AppController:
         self._motion_pending_settle: bool = False
         self._stable_boxes: Dict[str, tuple[int, int, int, int]] = {}
         self._active_update_dialog: Optional[UpdateDialog] = None
+        self._pending_update: Optional[UpdateInfo] = None
 
         self.in_place.set_capture_excluded(
             not bool(self.config.get("visible_in_screenshots", False))
@@ -105,6 +106,7 @@ class AppController:
         self.overlay.request_toggle_click_through.connect(self.toggle_click_through)
         self.overlay.request_toggle_in_place.connect(self._on_toggle_in_place)
         self.overlay.request_screenshot.connect(self.take_screenshot_with_translations)
+        self.overlay.request_open_update.connect(self._reopen_pending_update)
         self.overlay.request_clear_all.connect(self.in_place.clear)
         self.overlay.request_quit.connect(self.shutdown)
 
@@ -389,6 +391,8 @@ class AppController:
         threading.Thread(target=_worker, daemon=True, name="update-check").start()
 
     def _show_update_dialog(self, info: UpdateInfo) -> None:
+        self._pending_update = info
+        self.overlay.set_update_badge(info.tag)
         if self._active_update_dialog is not None:
             return
         dlg = UpdateDialog(info, parent=self.overlay)
@@ -396,6 +400,12 @@ class AppController:
         dlg.request_download.connect(self._start_update_download)
         dlg.exec()
         self._active_update_dialog = None
+
+    def _reopen_pending_update(self) -> None:
+        if self._pending_update is not None:
+            self._show_update_dialog(self._pending_update)
+        else:
+            self.check_updates_async(manual=True)
 
     def _start_update_download(self, info: UpdateInfo) -> None:
         def _worker() -> None:

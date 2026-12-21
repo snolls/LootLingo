@@ -1,4 +1,4 @@
-"""Floating dark-theme overlay, settings dialog, and update dialog."""
+"""Floating dark-glass overlay (preview-matched), settings dialog, and update dialog."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import ctypes
 from typing import Optional
 
 from PyQt6.QtCore import QPoint, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QFont
+from PyQt6.QtGui import QFont, QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -20,12 +20,13 @@ from PyQt6.QtWidgets import (
     QSizeGrip,
     QSlider,
     QSpinBox,
+    QStackedWidget,
     QTextEdit,
     QVBoxLayout,
     QWidget,
 )
 
-from config import ConfigManager
+from config import ConfigManager, get_resource_path
 from region_selector import exclude_from_capture
 from updater import APP_VERSION, UpdateInfo
 
@@ -35,15 +36,19 @@ WS_EX_TRANSPARENT = 0x00000020
 
 DARK_STYLESHEET = """
 QWidget#RootCard {
-    background-color: #0F172A;
-    border: 1px solid #334155;
-    border-radius: 10px;
+    background-color: rgba(11, 18, 32, 242);
+    border: 1.5px solid rgba(56, 189, 248, 0.60);
+    border-radius: 12px;
 }
 QWidget#TopBar {
-    background-color: #1E293B;
-    border-top-left-radius: 9px;
-    border-top-right-radius: 9px;
-    border-bottom: 1px solid #334155;
+    background-color: rgba(15, 23, 42, 235);
+    border-top-left-radius: 11px;
+    border-top-right-radius: 11px;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+}
+QWidget#TopBar[compact="true"] {
+    border-radius: 11px;
+    border-bottom: none;
 }
 QLabel {
     color: #E2E8F0;
@@ -51,52 +56,81 @@ QLabel {
 }
 QLabel#StatusLive {
     color: #4ADE80;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 11px;
-    padding: 2px 8px;
+    padding: 3px 9px;
     background-color: rgba(34, 197, 94, 0.16);
-    border: 1px solid rgba(74, 222, 128, 0.35);
-    border-radius: 10px;
+    border: 1px solid rgba(74, 222, 128, 0.45);
+    border-radius: 11px;
 }
 QLabel#StatusPaused {
     color: #CBD5E1;
     font-weight: 600;
     font-size: 11px;
-    padding: 2px 8px;
+    padding: 3px 9px;
     background-color: rgba(148, 163, 184, 0.14);
     border: 1px solid rgba(148, 163, 184, 0.30);
-    border-radius: 10px;
+    border-radius: 11px;
 }
 QLabel#ToastLabel {
-    color: #E0F2FE;
-    background-color: #0284C7;
+    color: #F0F9FF;
+    background-color: rgba(2, 132, 199, 0.92);
     border-radius: 6px;
     padding: 4px 10px;
+    margin: 2px 8px;
     font-size: 11px;
     font-weight: 600;
 }
-QLabel#HintLabel {
+QLabel#GuideLabel {
     color: #94A3B8;
+    font-size: 12px;
+    padding: 10px 12px;
+}
+QLabel#HintLabel {
+    color: #64748B;
     font-size: 10px;
 }
 QPushButton {
-    background-color: #334155;
-    color: #F1F5F9;
-    border: 1px solid #475569;
-    border-radius: 5px;
-    padding: 3px 8px;
+    background-color: rgba(30, 41, 59, 0.85);
+    color: #E2E8F0;
+    border: 1px solid rgba(71, 85, 105, 0.65);
+    border-radius: 7px;
+    padding: 4px 9px;
     font-family: "Segoe UI";
     font-size: 11px;
+    font-weight: 600;
 }
 QPushButton:hover {
-    background-color: #475569;
+    background-color: rgba(51, 65, 85, 0.95);
+    border-color: rgba(56, 189, 248, 0.65);
+    color: #FFFFFF;
 }
 QPushButton:pressed {
-    background-color: #1E293B;
+    background-color: #0F172A;
 }
 QPushButton:checked {
-    background-color: #0284C7;
+    background-color: rgba(2, 132, 199, 0.92);
     border-color: #38BDF8;
+    color: #FFFFFF;
+}
+QPushButton#UpdateBtn {
+    background-color: rgba(16, 185, 129, 0.22);
+    border: 1px solid #34D399;
+    color: #6EE7B7;
+}
+QPushButton#UpdateBtn:hover {
+    background-color: rgba(16, 185, 129, 0.40);
+    color: #FFFFFF;
+}
+QPushButton#IconBtn {
+    background-color: transparent;
+    border: none;
+    color: #94A3B8;
+    font-weight: bold;
+    padding: 3px 6px;
+}
+QPushButton#IconBtn:hover {
+    background-color: rgba(51, 65, 85, 0.8);
     color: #FFFFFF;
 }
 QPushButton#CloseBtn {
@@ -104,7 +138,7 @@ QPushButton#CloseBtn {
     border: none;
     color: #94A3B8;
     font-weight: bold;
-    padding: 2px 7px;
+    padding: 3px 7px;
 }
 QPushButton#CloseBtn:hover {
     background-color: #DC2626;
@@ -114,17 +148,17 @@ QTextEdit#TranslationView {
     background-color: transparent;
     color: #F8FAFC;
     border: none;
-    padding: 6px;
+    padding: 8px 10px;
     selection-background-color: #0284C7;
 }
 QScrollBar:vertical {
-    background: #0F172A;
-    width: 8px;
+    background: transparent;
+    width: 7px;
     margin: 2px;
 }
 QScrollBar::handle:vertical {
-    background: #475569;
-    border-radius: 4px;
+    background: rgba(100, 116, 139, 0.7);
+    border-radius: 3px;
     min-height: 20px;
 }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
@@ -134,7 +168,7 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
 
 DIALOG_STYLESHEET = """
 QDialog {
-    background-color: #0F172A;
+    background-color: #0B1220;
     color: #E2E8F0;
     font-family: "Segoe UI";
 }
@@ -146,52 +180,54 @@ QLineEdit, QSpinBox, QDoubleSpinBox {
     background-color: #1E293B;
     color: #F8FAFC;
     border: 1px solid #334155;
-    border-radius: 5px;
+    border-radius: 6px;
     padding: 4px 6px;
 }
-QTableWidget {
-    background-color: #1E293B;
-    color: #F8FAFC;
-    gridline-color: #334155;
-    border: 1px solid #334155;
-    border-radius: 6px;
-    selection-background-color: #0369A1;
-}
-QHeaderView::section {
-    background-color: #0F172A;
-    color: #94A3B8;
-    padding: 6px;
-    border: none;
-    border-bottom: 1px solid #334155;
-    font-weight: 600;
-}
 QPushButton {
-    background-color: #334155;
+    background-color: #1E293B;
     color: #F8FAFC;
     border: 1px solid #475569;
     border-radius: 6px;
     padding: 6px 12px;
     font-size: 12px;
+    font-weight: 600;
 }
 QPushButton:hover {
-    background-color: #475569;
+    background-color: #334155;
+    border-color: #38BDF8;
 }
 QPushButton#PrimaryBtn {
     background-color: #0284C7;
     border-color: #38BDF8;
-    font-weight: 600;
 }
 QPushButton#PrimaryBtn:hover {
     background-color: #0369A1;
 }
-QPushButton#DangerBtn {
-    background-color: #7F1D1D;
-    border-color: #B91C1C;
+QProgressBar {
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    text-align: center;
+    color: #F8FAFC;
+    height: 18px;
 }
-QPushButton#DangerBtn:hover {
-    background-color: #991B1B;
+QProgressBar::chunk {
+    background-color: #38BDF8;
+    border-radius: 5px;
 }
 """
+
+SHORTCUT_GUIDE_HTML = (
+    "<div style='line-height: 1.55; color: #CBD5E1;'>"
+    "<span style='color:#38BDF8; font-weight:700;'>Alt+Q</span> Seleccionar zona fija &nbsp;&nbsp;·&nbsp;&nbsp; "
+    "<span style='color:#38BDF8; font-weight:700;'>F9</span> Traducir zona fija<br>"
+    "<span style='color:#38BDF8; font-weight:700;'>F8</span> Traducir bajo el cursor (tooltips) &nbsp;&nbsp;·&nbsp;&nbsp; "
+    "<span style='color:#38BDF8; font-weight:700;'>F10</span> Modo en vivo<br>"
+    "<span style='color:#38BDF8; font-weight:700;'>F11</span> Captura con traducciones &nbsp;&nbsp;·&nbsp;&nbsp; "
+    "<span style='color:#38BDF8; font-weight:700;'>Alt+T</span> Ocultar barra &nbsp;&nbsp;·&nbsp;&nbsp; "
+    "<span style='color:#38BDF8; font-weight:700;'>Alt+K</span> Traspasar"
+    "</div>"
+)
 
 
 class SettingsDialog(QDialog):
@@ -204,7 +240,7 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self.config = config
         self.setWindowTitle(f"Ajustes - LootLingo v{APP_VERSION}")
-        self.setMinimumWidth(400)
+        self.setMinimumWidth(420)
         self.setStyleSheet(DIALOG_STYLESHEET)
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
 
@@ -229,7 +265,7 @@ class SettingsDialog(QDialog):
         )
         opacity_row.addWidget(self.opacity_slider)
         opacity_row.addWidget(self.opacity_val_label)
-        form.addRow("Opacidad del overlay:", opacity_row)
+        form.addRow("Opacidad de la barra:", opacity_row)
 
         self.font_spin = QSpinBox()
         self.font_spin.setRange(9, 28)
@@ -251,7 +287,7 @@ class SettingsDialog(QDialog):
         self.cursor_h_spin.setValue(int(config.get("cursor_box_height", 260)))
         form.addRow("Alto recuadro cursor (F8):", self.cursor_h_spin)
 
-        self.preprocess_check = QCheckBox("Mejorar contraste y escalado OCR")
+        self.preprocess_check = QCheckBox("Reescalar tooltips pequeños para mejorar OCR")
         self.preprocess_check.setChecked(bool(config.get("preprocess_ocr", True)))
         form.addRow("Preprocesado OCR:", self.preprocess_check)
 
@@ -259,7 +295,7 @@ class SettingsDialog(QDialog):
         self.in_place_check.setChecked(bool(config.get("in_place_overlay", True)))
         form.addRow("Modo en pantalla:", self.in_place_check)
 
-        self.screenshot_check = QCheckBox("Permitir capturar traducciones en capturas")
+        self.screenshot_check = QCheckBox("Permitir capturar traducciones con Win+Shift+S")
         self.screenshot_check.setChecked(bool(config.get("visible_in_screenshots", False)))
         form.addRow("Capturas de pantalla:", self.screenshot_check)
 
@@ -366,7 +402,7 @@ class UpdateDialog(QDialog):
 
 
 class TranslatorOverlay(QWidget):
-    """Frameless, always-on-top, translucent, draggable & resizable translation overlay."""
+    """Frameless, always-on-top, translucent floating control bar + collapsible panel."""
 
     request_select_region = pyqtSignal()
     request_toggle_live = pyqtSignal()
@@ -374,6 +410,7 @@ class TranslatorOverlay(QWidget):
     request_toggle_click_through = pyqtSignal()
     request_toggle_in_place = pyqtSignal(bool)
     request_screenshot = pyqtSignal()
+    request_open_update = pyqtSignal()
     request_clear_all = pyqtSignal()
     request_quit = pyqtSignal()
 
@@ -383,6 +420,8 @@ class TranslatorOverlay(QWidget):
         self._drag_offset: Optional[QPoint] = None
         self._click_through = False
         self._live_mode = False
+        self._compact = bool(self.config.get("compact_bar", False))
+        self._expanded_height = max(195, int((self.config.get("window_geometry") or {}).get("height", 235)))
 
         self.setWindowTitle("LootLingo")
         self.setWindowFlags(
@@ -391,7 +430,7 @@ class TranslatorOverlay(QWidget):
             | Qt.WindowType.Tool
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self.setMinimumSize(360, 150)
+        self.setMinimumWidth(520)
 
         self._build_ui()
         self.apply_config()
@@ -410,16 +449,28 @@ class TranslatorOverlay(QWidget):
         outer.addWidget(self.card)
 
         card_layout = QVBoxLayout(self.card)
-        card_layout.setContentsMargins(0, 0, 0, 4)
-        card_layout.setSpacing(4)
+        card_layout.setContentsMargins(0, 0, 0, 0)
+        card_layout.setSpacing(0)
 
-        # Compact top bar (draggable area)
+        # Sleek floating top pill bar (draggable)
         self.top_bar = QWidget()
         self.top_bar.setObjectName("TopBar")
-        self.top_bar.setFixedHeight(36)
+        self.top_bar.setFixedHeight(42)
         top_layout = QHBoxLayout(self.top_bar)
-        top_layout.setContentsMargins(8, 4, 6, 4)
+        top_layout.setContentsMargins(10, 5, 8, 5)
         top_layout.setSpacing(6)
+
+        logo_label = QLabel()
+        icon_path = get_resource_path("assets/icon.ico")
+        if icon_path.exists():
+            pix = QPixmap(str(icon_path)).scaled(
+                20,
+                20,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            logo_label.setPixmap(pix)
+            top_layout.addWidget(logo_label)
 
         self.status_label = QLabel("● Pausado")
         self.status_label.setObjectName("StatusPaused")
@@ -428,17 +479,19 @@ class TranslatorOverlay(QWidget):
         self.status_label.mousePressEvent = lambda _e: self.request_toggle_live.emit()  # type: ignore[method-assign]
         top_layout.addWidget(self.status_label)
 
+        self.update_btn = QPushButton("↑ Actualizar")
+        self.update_btn.setObjectName("UpdateBtn")
+        self.update_btn.setToolTip("Nueva versión disponible en GitHub")
+        self.update_btn.clicked.connect(self.request_open_update.emit)
+        self.update_btn.hide()
+        top_layout.addWidget(self.update_btn)
+
         top_layout.addStretch(1)
 
         self.region_btn = QPushButton("Zona")
         self.region_btn.setToolTip("Seleccionar zona fija (Alt+Q)")
         self.region_btn.clicked.connect(self.request_select_region.emit)
         top_layout.addWidget(self.region_btn)
-
-        self.settings_btn = QPushButton("Ajustes")
-        self.settings_btn.setToolTip("Configurar intervalo, opacidad, fuente y cursor")
-        self.settings_btn.clicked.connect(self.request_open_settings.emit)
-        top_layout.addWidget(self.settings_btn)
 
         self.in_place_btn = QPushButton("En pantalla")
         self.in_place_btn.setCheckable(True)
@@ -452,11 +505,22 @@ class TranslatorOverlay(QWidget):
         self.screenshot_btn.clicked.connect(self.request_screenshot.emit)
         top_layout.addWidget(self.screenshot_btn)
 
+        self.settings_btn = QPushButton("Ajustes")
+        self.settings_btn.setToolTip("Configurar intervalo, opacidad, fuente y actualizaciones")
+        self.settings_btn.clicked.connect(self.request_open_settings.emit)
+        top_layout.addWidget(self.settings_btn)
+
         self.click_through_btn = QPushButton("Traspasar")
         self.click_through_btn.setCheckable(True)
         self.click_through_btn.setToolTip("Modo click-through (Alt+K para activar/desactivar)")
         self.click_through_btn.clicked.connect(self.request_toggle_click_through.emit)
         top_layout.addWidget(self.click_through_btn)
+
+        self.collapse_btn = QPushButton("▲")
+        self.collapse_btn.setObjectName("IconBtn")
+        self.collapse_btn.setToolTip("Plegar / desplegar panel de texto")
+        self.collapse_btn.clicked.connect(self.toggle_compact_mode)
+        top_layout.addWidget(self.collapse_btn)
 
         close_btn = QPushButton("✕")
         close_btn.setObjectName("CloseBtn")
@@ -474,23 +538,33 @@ class TranslatorOverlay(QWidget):
         self.toast_label.hide()
         card_layout.addWidget(self.toast_label)
 
-        # Translation text area
+        # Collapsible body (guide / translation text + bottom bar)
+        self.body_widget = QWidget()
+        body_layout = QVBoxLayout(self.body_widget)
+        body_layout.setContentsMargins(0, 2, 0, 6)
+        body_layout.setSpacing(4)
+
+        self.content_stack = QStackedWidget()
+
+        self.guide_label = QLabel(SHORTCUT_GUIDE_HTML)
+        self.guide_label.setObjectName("GuideLabel")
+        self.guide_label.setWordWrap(True)
+        self.guide_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        self.content_stack.addWidget(self.guide_label)
+
         self.text_view = QTextEdit()
         self.text_view.setObjectName("TranslationView")
         self.text_view.setReadOnly(True)
         self.text_view.setLineWrapMode(QTextEdit.LineWrapMode.WidgetWidth)
-        self.text_view.setPlaceholderText(
-            "Pulsa Alt+Q para fijar una zona, F9 para traducir zona fija, "
-            "F8 para traducir bajo el cursor o F10 para modo en vivo."
-        )
-        card_layout.addWidget(self.text_view, stretch=1)
+        self.content_stack.addWidget(self.text_view)
 
-        # Bottom quick bar + resize grip
+        body_layout.addWidget(self.content_stack, stretch=1)
+
         bottom_row = QHBoxLayout()
-        bottom_row.setContentsMargins(8, 0, 4, 0)
+        bottom_row.setContentsMargins(10, 0, 6, 0)
         bottom_row.setSpacing(6)
 
-        self.hint_label = QLabel("F9 Zona | F8 Cursor | F10 Vivo | F11 Captura | Alt+T Ocultar")
+        self.hint_label = QLabel(f"LootLingo v{APP_VERSION}  ·  Alt+T ocultar barra")
         self.hint_label.setObjectName("HintLabel")
         bottom_row.addWidget(self.hint_label, stretch=1)
 
@@ -500,7 +574,7 @@ class TranslatorOverlay(QWidget):
         bottom_row.addWidget(copy_btn)
 
         clear_btn = QPushButton("Limpiar")
-        clear_btn.setToolTip("Limpiar texto")
+        clear_btn.setToolTip("Limpiar texto y etiquetas en pantalla")
         clear_btn.clicked.connect(self.clear_translation)
         bottom_row.addWidget(clear_btn)
 
@@ -508,11 +582,44 @@ class TranslatorOverlay(QWidget):
         grip.setFixedSize(14, 14)
         bottom_row.addWidget(grip, alignment=Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignRight)
 
-        card_layout.addLayout(bottom_row)
+        body_layout.addLayout(bottom_row)
+        card_layout.addWidget(self.body_widget, stretch=1)
+
+    def _apply_compact_state(self) -> None:
+        self.top_bar.setProperty("compact", "true" if self._compact else "false")
+        self.top_bar.style().unpolish(self.top_bar)
+        self.top_bar.style().polish(self.top_bar)
+
+        if self._compact:
+            if self.height() > 60:
+                self._expanded_height = self.height()
+            self.body_widget.hide()
+            self.collapse_btn.setText("▼")
+            self.setMinimumHeight(44)
+            self.setMaximumHeight(96)
+            self.resize(self.width(), 44)
+        else:
+            self.setMaximumHeight(16777215)
+            self.setMinimumHeight(185)
+            self.body_widget.show()
+            self.collapse_btn.setText("▲")
+            self.resize(self.width(), max(195, self._expanded_height))
+
+    def toggle_compact_mode(self) -> None:
+        self._compact = not self._compact
+        self.config.set("compact_bar", self._compact, autosave=True)
+        self._apply_compact_state()
+
+    def set_update_badge(self, tag: Optional[str]) -> None:
+        if tag:
+            self.update_btn.setText(f"↑ {tag}")
+            self.update_btn.show()
+        else:
+            self.update_btn.hide()
 
     def apply_config(self) -> None:
         opacity = float(self.config.get("opacity", 0.88))
-        self.setWindowOpacity(max(0.2, min(1.0, opacity)))
+        self.setWindowOpacity(max(0.25, min(1.0, opacity)))
 
         font_size = int(self.config.get("font_size", 13))
         font = QFont("Segoe UI", font_size)
@@ -532,10 +639,13 @@ class TranslatorOverlay(QWidget):
         geom = self.config.get("window_geometry")
         if isinstance(geom, dict):
             x = int(geom.get("x", 80))
-            y = int(geom.get("y", 80))
-            w = max(360, int(geom.get("width", 500)))
-            h = max(150, int(geom.get("height", 240)))
+            y = int(geom.get("y", 40))
+            w = max(540, int(geom.get("width", 560)))
+            h = max(195, int(geom.get("height", 235)))
+            self._expanded_height = h
             self.setGeometry(x, y, w, h)
+
+        self._apply_compact_state()
 
     def showEvent(self, event) -> None:  # type: ignore[override]
         super().showEvent(event)
@@ -546,10 +656,12 @@ class TranslatorOverlay(QWidget):
 
     def save_geometry_to_config(self) -> None:
         g = self.geometry()
+        saved_h = self._expanded_height if self._compact else max(195, g.height())
         self.config.set(
             "window_geometry",
-            {"x": g.x(), "y": g.y(), "width": g.width(), "height": g.height()},
+            {"x": g.x(), "y": g.y(), "width": g.width(), "height": saved_h},
         )
+        self.config.set("compact_bar", self._compact)
 
     def set_live_state(self, is_live: bool) -> None:
         self._live_mode = is_live
@@ -563,10 +675,17 @@ class TranslatorOverlay(QWidget):
         self.status_label.style().polish(self.status_label)
 
     def set_translation(self, text: str) -> None:
-        self.text_view.setPlainText(text)
+        cleaned = text.strip()
+        if cleaned:
+            self.text_view.setPlainText(cleaned)
+            self.content_stack.setCurrentWidget(self.text_view)
+        else:
+            self.text_view.clear()
+            self.content_stack.setCurrentWidget(self.guide_label)
 
     def clear_translation(self) -> None:
         self.text_view.clear()
+        self.content_stack.setCurrentWidget(self.guide_label)
         self.request_clear_all.emit()
 
     def copy_translation(self) -> None:
@@ -580,7 +699,11 @@ class TranslatorOverlay(QWidget):
     def show_toast(self, message: str, duration_ms: int = 2200) -> None:
         self.toast_label.setText(message)
         self.toast_label.show()
+        if self._compact:
+            self.resize(self.width(), 78)
         self._toast_timer.start(duration_ms)
+        if self._compact:
+            QTimer.singleShot(duration_ms + 30, lambda: self._compact and not self.toast_label.isVisible() and self.resize(self.width(), 44))
 
     def set_click_through(self, enabled: bool) -> None:
         self._click_through = enabled

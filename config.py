@@ -18,14 +18,15 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "font_size": 13,
     "window_geometry": {
         "x": 80,
-        "y": 80,
-        "width": 500,
-        "height": 240,
+        "y": 40,
+        "width": 540,
+        "height": 235,
     },
     "change_threshold": 0.025,
     "preprocess_ocr": True,
     "in_place_overlay": True,
     "visible_in_screenshots": False,
+    "compact_bar": False,
 }
 
 
